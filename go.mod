@@ -1,4 +1,4 @@
-module github.com/spatie/package-template-laravel-go
+module github.com/spatie/laravel-mailcoach-sdk-go
 
 go 1.27
 
