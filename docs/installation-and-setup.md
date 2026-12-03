@@ -6,7 +6,7 @@ weight: 2
 Requires Go 1.27 or newer. You can install the package with:
 
 ```sh
-go get github.com/spatie/laravel-mailcoach-sdk-go@v0.1.0
+go get github.com/spatie/laravel-mailcoach-sdk-go@v0.1.1
 ```
 
 You'll find both the API token and endpoint on Mailcoach's API tokens screen in the Mailcoach settings.

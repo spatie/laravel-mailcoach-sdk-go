@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Keep the current resource path when following query-only next and previous pagination links.
+
 ## 0.1.0
 
 - Port the PHP Mailcoach SDK's email lists, subscribers, campaigns, reports, templates, automation mails and transactional mails.

@@ -25,7 +25,7 @@ for page != nil {
 }
 ```
 
-`Previous(ctx)` works the same way. `Page` exposes `Data`, `Links` and `Meta`. Server links retain their filters and ordering. Absolute, root-relative and API-relative links are supported, but links outside the configured API origin or path are rejected before credentials are sent.
+`Previous(ctx)` works the same way. `Page` exposes `Data`, `Links` and `Meta`. Server links retain their filters and ordering. Absolute, root-relative and API-relative links are supported. Query-only links such as `?page=2` replace the query on the current resource path, not the API root. Links outside the configured API origin or path are rejected before credentials are sent.
 
 Use `ListOptions` for pagination, filtering and sorting:
 

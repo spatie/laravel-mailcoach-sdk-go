@@ -44,7 +44,7 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 Requires Go 1.27 or newer:
 
 ```sh
-go get github.com/spatie/laravel-mailcoach-sdk-go@v0.1.0
+go get github.com/spatie/laravel-mailcoach-sdk-go@v0.1.1
 ```
 
 For a plain Go application, import `github.com/spatie/laravel-mailcoach-sdk-go` and call `mailcoach.New(token, endpoint)`. You'll find both the API token and endpoint on Mailcoach's API tokens screen in the Mailcoach settings.
@@ -72,7 +72,7 @@ Use the client directly, or retrieve it with `mailcoachlaravel.From(r)` in a Lar
 
 ### Handling pagination
 
-`EmailLists`, `Subscribers` and `Campaigns` return typed pages. Call `Next(ctx)` or `Previous(ctx)` to follow the server's navigation links. A missing link returns `nil`. Each request can return an error.
+`EmailLists`, `Subscribers` and `Campaigns` return typed pages. Call `Next(ctx)` or `Previous(ctx)` to follow the server's navigation links. Query-only links such as `?page=2` keep the current resource path. A missing link returns `nil`. Each request can return an error.
 
 ### Working with email lists
 

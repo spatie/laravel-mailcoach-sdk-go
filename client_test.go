@@ -154,6 +154,30 @@ func TestErrorsAreNotSuccessfulEmptyResultsOrRetriedWrites(t *testing.T) {
 	}
 }
 
+func TestQueryOnlyPaginationLinksKeepTheResourcePath(t *testing.T) {
+	client := newClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/nested/api/campaigns" {
+			t.Errorf("pagination changed resource path to %s", r.URL.Path)
+		}
+		fmt.Fprintf(w, `{"data":[{"uuid":%q}],"links":{"next":"?page=2","prev":"?page=1"}}`, r.URL.Query().Get("page"))
+	})
+	first, err := client.Campaigns(t.Context(), mailcoach.ListOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := first.Next(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	previous, err := second.Previous(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.Data[0].UUID != "2" || previous.Data[0].UUID != "1" {
+		t.Fatalf("next page = %q, previous page = %q", second.Data[0].UUID, previous.Data[0].UUID)
+	}
+}
+
 func TestMalformedSuccessAndRawRequests(t *testing.T) {
 	for _, response := range []string{`not json`, `{}`, `{"data":null}`, `{"data":"wrong"}`} {
 		client := newClient(t, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, response) })
