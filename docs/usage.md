@@ -10,18 +10,21 @@ Use the client directly, or `mailcoachlaravel.From(r)` inside a Laravel handler.
 There are several methods, such as `EmailLists`, `Subscribers` and `Campaigns`, that return paginated results. To get the next page call `Next(ctx)` on a result. If there are no more results, it returns `nil`.
 
 ```go
-page, err := client.Subscribers(ctx, "list-uuid", mailcoach.ListOptions{})
-if err != nil {
-    return err
-}
-for page != nil {
-    for _, subscriber := range page.Data {
-        fmt.Println(subscriber.Email)
-    }
-    page, err = page.Next(ctx)
+func printSubscribers(ctx context.Context, client *mailcoach.Client) error {
+    page, err := client.Subscribers(ctx, "list-uuid", mailcoach.ListOptions{})
     if err != nil {
         return err
     }
+    for page != nil {
+        for _, subscriber := range page.Data {
+            fmt.Println(subscriber.Email)
+        }
+        page, err = page.Next(ctx)
+        if err != nil {
+            return err
+        }
+    }
+    return nil
 }
 ```
 
@@ -30,13 +33,14 @@ for page != nil {
 Use `ListOptions` for pagination, filtering and sorting:
 
 ```go
-options := mailcoach.ListOptions{
-    Page: 2,
-    PerPage: 25,
-    Sort: "-sent",
-    Filters: map[string]string{"status": "sent"},
+func sentCampaigns(ctx context.Context, client *mailcoach.Client) (*mailcoach.Page[mailcoach.Campaign], error) {
+    return client.Campaigns(ctx, mailcoach.ListOptions{
+        Page: 2,
+        PerPage: 25,
+        Sort: "-sent",
+        Filters: map[string]string{"status": "sent"},
+    })
 }
-page, err := client.Campaigns(ctx, options)
 ```
 
 Leave options at zero values to use server defaults. Allowed filters and sorts depend on the endpoint and Mailcoach version. Filter names use `filter[name]` and are URL-encoded once.
@@ -46,28 +50,36 @@ Leave options at zero values to use server defaults. Allowed filters and sorts d
 Here's how to get all email lists:
 
 ```go
-lists, err := client.EmailLists(ctx, mailcoach.ListOptions{})
+func emailLists(ctx context.Context, client *mailcoach.Client) (*mailcoach.Page[mailcoach.EmailList], error) {
+    return client.EmailLists(ctx, mailcoach.ListOptions{})
+}
 ```
 
 You can also get a single email list:
 
 ```go
-list, err := client.EmailList(ctx, "list-uuid")
+func emailList(ctx context.Context, client *mailcoach.Client) (mailcoach.EmailList, error) {
+    return client.EmailList(ctx, "list-uuid")
+}
 ```
 
 This is how you can create an email list:
 
 ```go
-list, err := client.CreateEmailList(ctx, mailcoach.Attributes{
-    "name": "My new list",
-    "default_from_email": "john@example.com",
-})
+func createList(ctx context.Context, client *mailcoach.Client) (mailcoach.EmailList, error) {
+    return client.CreateEmailList(ctx, mailcoach.Attributes{
+        "name": "My new list",
+        "default_from_email": "john@example.com",
+    })
+}
 ```
 
 Read properties such as `list.Name` and `list.RequiresConfirmation`. To update a list, pass only the attributes you want to change:
 
 ```go
-list, err = client.UpdateEmailList(ctx, list.UUID, mailcoach.Attributes{"name": "A new name"})
+func renameList(ctx context.Context, client *mailcoach.Client, list mailcoach.EmailList) (mailcoach.EmailList, error) {
+    return client.UpdateEmailList(ctx, list.UUID, mailcoach.Attributes{"name": "A new name"})
+}
 ```
 
 `DeleteEmailList(ctx, list.UUID)` deletes the list. `AddTagToEmailList(ctx, list.UUID, attributes)`, `UpdateTagOnEmailList(ctx, list.UUID, tagUUID, attributes)` and `DeleteTagFromEmailList(ctx, list.UUID, tagUUID)` manage list tags. `UnsubscribeEmail(ctx, list.UUID, email)` unsubscribes an address directly.
@@ -77,13 +89,15 @@ list, err = client.UpdateEmailList(ctx, list.UUID, mailcoach.Attributes{"name": 
 Here is how to create a subscriber:
 
 ```go
-subscriber, err := client.CreateSubscriber(ctx, "list-uuid", mailcoach.Attributes{
-    "email": "john@example.com",
-    "first_name": "John",
-    "last_name": "Doe",
-    "tags": []string{"customer"},
-    "extra_attributes": map[string]any{"plan": "trial"},
-})
+func createSubscriber(ctx context.Context, client *mailcoach.Client) (mailcoach.Subscriber, error) {
+    return client.CreateSubscriber(ctx, "list-uuid", mailcoach.Attributes{
+        "email": "john@example.com",
+        "first_name": "John",
+        "last_name": "Doe",
+        "tags": []string{"customer"},
+        "extra_attributes": map[string]any{"plan": "trial"},
+    })
+}
 ```
 
 Creation follows Mailcoach's confirmation behavior. Supply `skip_confirmation` or `strict` only when you intend to override server defaults. Explicit `false` values are sent unchanged.
@@ -93,7 +107,9 @@ Creation follows Mailcoach's confirmation behavior. Supply `skip_confirmation` o
 You can get properties such as `subscriber.Email`, `subscriber.Tags` and `subscriber.ExtraAttributes`. `IsSubscribed()` is true only when `SubscribedAt` is non-nil and `UnsubscribedAt` is nil. `IsUnconfirmed()` is true when both are nil.
 
 ```go
-subscriber, err = client.UpdateSubscriber(ctx, subscriber.UUID, mailcoach.Attributes{"first_name": "Jane"})
+func renameSubscriber(ctx context.Context, client *mailcoach.Client, subscriber mailcoach.Subscriber) (mailcoach.Subscriber, error) {
+    return client.UpdateSubscriber(ctx, subscriber.UUID, mailcoach.Attributes{"first_name": "Jane"})
+}
 ```
 
 Subscriber updates use PATCH. Other updates use PUT. Use `DeleteSubscriber`, `ConfirmSubscriber`, `ResendConfirmation`, `UnsubscribeSubscriber` and `ResubscribeSubscriber` with the subscriber UUID. `AddSubscriberTags(ctx, uuid, tags)` preserves existing tags. `RemoveSubscriberTags(ctx, uuid, tags)` removes only those tags. These low-level methods do not implicitly create subscribers.
@@ -122,11 +138,13 @@ func (u *User) MailcoachAttributes() mailcoach.Attributes {
 Return `nil` from `MailcoachAttributes` to send no attributes besides email. The model can be a Laravel model or any application struct. No database columns are required.
 
 ```go
-subscription := client.ForModel(user)
-if err := subscription.Subscribe(ctx, nil); err != nil {
-    return err
+func subscribeCustomer(ctx context.Context, client *mailcoach.Client, user mailcoach.SubscriberModel) error {
+    subscription := client.ForModel(user)
+    if err := subscription.Subscribe(ctx, nil); err != nil {
+        return err
+    }
+    return subscription.Tag(ctx, []string{"customer"})
 }
-return subscription.Tag(ctx, []string{"customer"})
 ```
 
 `Subscribe` creates a subscriber if missing. Existing subscribers are left unchanged, including their attributes and subscription status. `Resubscribe` explicitly resubscribes an unsubscribed subscriber, creates one if missing, and leaves active or unconfirmed subscribers unchanged.
@@ -136,7 +154,9 @@ return subscription.Tag(ctx, []string{"customer"})
 Every helper operation accepts one optional trailing list UUID to override the model's list:
 
 ```go
-err := subscription.Subscribe(ctx, mailcoach.Attributes{"first_name": "Jane"}, "other-list-uuid")
+func subscribeToOtherList(ctx context.Context, subscription *mailcoach.Subscription) error {
+    return subscription.Subscribe(ctx, mailcoach.Attributes{"first_name": "Jane"}, "other-list-uuid")
+}
 ```
 
 An override applies only to that call. Subsequent calls use the model's list unless you pass another override. Explicit attributes replace matching values from `MailcoachAttributes`. The email always comes from `MailcoachEmail`, even if attributes contain an `email` key. Model attributes are not mutated.
@@ -147,26 +167,31 @@ All operations run synchronously and can make API requests, including lookup and
 
 ## Working with campaigns
 
-Here's how to get all campaigns or a single campaign:
+Here's how to get all campaigns:
 
 ```go
-campaigns, err := client.Campaigns(ctx, mailcoach.ListOptions{})
-campaign, err := client.Campaign(ctx, "campaign-uuid")
+func campaigns(ctx context.Context, client *mailcoach.Client) (*mailcoach.Page[mailcoach.Campaign], error) {
+    return client.Campaigns(ctx, mailcoach.ListOptions{})
+}
 ```
+
+Use `client.Campaign(ctx, "campaign-uuid")` to retrieve a single campaign.
 
 This is how you can create a campaign:
 
 ```go
-campaign, err := client.CreateCampaign(ctx, mailcoach.Attributes{
-    "name": "My new campaign",
-    "subject": "Here is some fantastic content for you",
-    "email_list_uuid": "list-uuid",
-    "template_uuid": "template-uuid",
-    "fields": map[string]any{
-        "title": "Content for the title placeholder",
-        "content": "# My title",
-    },
-})
+func createCampaign(ctx context.Context, client *mailcoach.Client) (mailcoach.Campaign, error) {
+    return client.CreateCampaign(ctx, mailcoach.Attributes{
+        "name": "My new campaign",
+        "subject": "Here is some fantastic content for you",
+        "email_list_uuid": "list-uuid",
+        "template_uuid": "template-uuid",
+        "fields": map[string]any{
+            "title": "Content for the title placeholder",
+            "content": "# My title",
+        },
+    })
+}
 ```
 
 The template is optional. Use `html` to supply HTML directly. When using the Markdown editor, Mailcoach handles Markdown supplied in template fields.
@@ -190,19 +215,21 @@ Use `Templates(ctx, options)`, `Template(ctx, uuid)`, `CreateTemplate(ctx, attri
 `TransactionalMails(ctx, options)` and `TransactionalMail(ctx, uuid)` retrieve sent messages. `TransactionalMailTemplates(ctx, options)` and `TransactionalMailTemplate(ctx, uuid)` retrieve named templates.
 
 ```go
-err := client.SendTransactionMail(ctx, mailcoach.Attributes{
-    "mail_name": "receipt",
-    "from": "sender@example.com",
-    "to": "reader@example.com",
-    "replacements": map[string]string{"name": "Reader"},
-    "attachments": []map[string]any{{
-        "name": "receipt.txt",
-        "content": "aGVsbG8=",
-        "content_type": "text/plain",
-        "content_id": nil,
-    }},
-    "store": false,
-})
+func sendReceipt(ctx context.Context, client *mailcoach.Client) error {
+    return client.SendTransactionMail(ctx, mailcoach.Attributes{
+        "mail_name": "receipt",
+        "from": "sender@example.com",
+        "to": "reader@example.com",
+        "replacements": map[string]string{"name": "Reader"},
+        "attachments": []map[string]any{{
+            "name": "receipt.txt",
+            "content": "aGVsbG8=",
+            "content_type": "text/plain",
+            "content_id": nil,
+        }},
+        "store": false,
+    })
+}
 ```
 
 Supply attachment content as base64. Optional fields include `subject`, `cc`, `bcc`, `reply_to` and `fake`. The SDK does not queue messages locally or retry sends.
@@ -216,13 +243,17 @@ Create and update methods accept `mailcoach.Attributes` or any JSON-serializable
 ## Handling failures
 
 ```go
-campaign, err := client.Campaign(ctx, "campaign-uuid")
-if err != nil {
-    var apiErr *mailcoach.APIError
-    if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
-        return nil
+func printCampaign(ctx context.Context, client *mailcoach.Client) error {
+    campaign, err := client.Campaign(ctx, "campaign-uuid")
+    if err != nil {
+        var apiErr *mailcoach.APIError
+        if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
+            return nil
+        }
+        return err
     }
-    return err
+    fmt.Println(campaign.Name)
+    return nil
 }
 ```
 

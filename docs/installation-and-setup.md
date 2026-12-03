@@ -16,9 +16,8 @@ You'll find both the API token and endpoint on Mailcoach's API tokens screen in 
 ```go
 import "github.com/spatie/laravel-mailcoach-sdk-go"
 
-client, err := mailcoach.New(apiToken, endpoint)
-if err != nil {
-    return err
+func newClient(apiToken, endpoint string) (*mailcoach.Client, error) {
+    return mailcoach.New(apiToken, endpoint)
 }
 ```
 
