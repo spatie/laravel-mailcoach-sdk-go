@@ -4,9 +4,9 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/spatie/laravel-mailcoach-sdk-go/ci.yml?branch=main&style=flat-square)](https://github.com/spatie/laravel-mailcoach-sdk-go/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/spatie/laravel-mailcoach-sdk-go.svg)](https://pkg.go.dev/github.com/spatie/laravel-mailcoach-sdk-go)
 
-This package contains the Go SDK to work with [Mailcoach](https://mailcoach.app). Both self-hosted Mailcoach (v6 and up) and Mailcoach Cloud are supported. You can manage email lists, subscribers, campaigns, templates, automation mails and transactional mails.
+This package contains the Go SDK to work with [Mailcoach](https://mailcoach.app). Both self-hosted Mailcoach (v6 and up) and Mailcoach Cloud are supported. Using this package you can manage email lists, subscribers and campaigns.
 
-The core uses Go's standard HTTP client. The optional `laravel` subpackage registers it with Laravel Go and uses the application's HTTP fakes and tracing.
+Here are a few examples:
 
 ```go
 func sendTest(ctx context.Context, client *mailcoach.Client) error {
@@ -26,6 +26,8 @@ func sendTest(ctx context.Context, client *mailcoach.Client) error {
 ```
 
 Creating a campaign does not send it. Call `client.Send(ctx, campaign.UUID)` explicitly when it is ready.
+
+The package makes it easy to work with paginated resources. Call `page.Next(ctx)` to get the next page. See [handling pagination](docs/usage.md#handling-pagination) for an example that lists all subscribers.
 
 ## Support us
 
@@ -60,7 +62,7 @@ func Options() laravel.Options {
 }
 ```
 
-The integration requires `go.laravel.com v0.1.0`. Set `MAILCOACH_API_TOKEN` and `MAILCOACH_API_ENDPOINT` in the application's environment. No config publishing or migrations are required. Configuration callbacks override environment defaults. Use `cfg.Client` to replace the entire service.
+The integration requires `go.laravel.com v0.1.0`. Add `MAILCOACH_API_TOKEN` and `MAILCOACH_API_ENDPOINT` to your `.env` file. You'll find both on Mailcoach's API tokens screen in the Mailcoach settings.
 
 ## Usage
 
@@ -68,25 +70,56 @@ Use the client directly, or retrieve it with `mailcoachlaravel.From(r)` in a Lar
 
 ### Handling pagination
 
-`EmailLists`, `Subscribers` and `Campaigns` return typed pages. Call `Next(ctx)` or `Previous(ctx)` to follow the server's navigation links. Query-only links such as `?page=2` keep the current resource path. A missing link returns `nil`. Each request can return an error.
+Methods such as `EmailLists`, `Subscribers` and `Campaigns` return paginated results. Call `Next(ctx)` to get the next page, or `Previous(ctx)` for the previous page. If there are no more results, the method returns `nil`.
 
 ### Working with email lists
 
-Use `EmailLists`, `EmailList`, `CreateEmailList`, `UpdateEmailList` and `DeleteEmailList`. List settings and unknown server fields remain available in the returned value.
+Here's how to get all email lists:
+
+```go
+func emailLists(ctx context.Context, client *mailcoach.Client) (*mailcoach.Page[mailcoach.EmailList], error) {
+    return client.EmailLists(ctx, mailcoach.ListOptions{})
+}
+```
+
+You can also get a single list, create one, update it or delete it. See [working with email lists](docs/usage.md#working-with-email-lists).
 
 ### Working with subscribers
 
-Use `Subscribers`, `Subscriber`, `FindByEmail`, `CreateSubscriber`, `UpdateSubscriber` and `DeleteSubscriber`. Confirmation, resubscription, unsubscription and tag methods are explicit. Creation respects the server's confirmation defaults.
+This is how you can create a subscriber:
+
+```go
+func createSubscriber(ctx context.Context, client *mailcoach.Client) (mailcoach.Subscriber, error) {
+    return client.CreateSubscriber(ctx, "list-uuid", mailcoach.Attributes{
+        "email": "john@example.com",
+        "first_name": "John",
+        "last_name": "Doe",
+        "tags": []string{"Newsletter"},
+    })
+}
+```
+
+See [working with subscribers](docs/usage.md#working-with-subscribers) for listing, finding, updating and unsubscribing subscribers.
 
 ### Working with models
 
-Implement `SubscriberModel` on your own model, then call `client.ForModel(user).Subscribe(ctx, attributes)`. The model supplies its email, list and creation attributes. `Tag`, `Untag`, `Unsubscribe`, `Resubscribe`, `Subscriber` and `IsSubscribed` preserve the PHP trait's behavior. No listeners or automatic syncing are installed.
+Implement `SubscriberModel` on your model to choose its email, list and creation attributes. You can then subscribe and tag it:
+
+```go
+func subscribeCustomer(ctx context.Context, client *mailcoach.Client, user mailcoach.SubscriberModel) error {
+    subscription := client.ForModel(user)
+    if err := subscription.Subscribe(ctx, nil); err != nil {
+        return err
+    }
+    return subscription.Tag(ctx, []string{"activated", "subscribed"})
+}
+```
+
+The helper also has `Untag`, `Unsubscribe`, `Resubscribe`, `Subscriber` and `IsSubscribed` methods. See [working with models](docs/usage.md#working-with-models).
 
 ### Working with campaigns
 
-Use `Campaigns`, `Campaign`, `CreateCampaign`, `UpdateCampaign`, `DeleteCampaign`, `SendTest` and `Send`. Reports expose typed pages of opens, clicks, bounces and unsubscribes.
-
-Resources are data structs, not active records. Update through the client with only the attributes you intend to change. All I/O takes a context and returns an error. `APIError` retains HTTP status, validation errors, response body and `Retry-After`. Requests have a 30-second default timeout, do not follow redirects and do not automatically retry API rejections or sends.
+You can list campaigns, create and update them, send tests and send a campaign to its subscribers. See [working with campaigns](docs/usage.md#working-with-campaigns).
 
 See the [documentation](https://spatie.be/docs/laravel-mailcoach-sdk-go/v1/introduction).
 

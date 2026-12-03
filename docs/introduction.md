@@ -5,9 +5,7 @@ weight: 1
 
 This package contains the Go SDK to work with [Mailcoach](https://mailcoach.app). Both self-hosted Mailcoach (v6 and up) and Mailcoach Cloud are supported. Using this package you can manage email lists, subscribers and campaigns.
 
-It also supports templates, automation mails, transactional mails and campaign reports. The core works in any Go application. An optional subpackage registers it with Laravel Go and uses the application's HTTP fakes and tracing.
-
-Here is how to create a campaign:
+Here are a few examples:
 
 ```go
 func sendTest(ctx context.Context, client *mailcoach.Client) error {
@@ -27,5 +25,7 @@ func sendTest(ctx context.Context, client *mailcoach.Client) error {
 ```
 
 Creating a campaign does not send it to the list. Call `client.Send(ctx, campaign.UUID)` when you are ready to send it.
+
+The package makes it easy to work with paginated resources. Call `page.Next(ctx)` to get the next page. See [handling pagination](usage.md#handling-pagination) for an example that lists all subscribers.
 
 Start with [installation and setup](installation-and-setup.md), then read [usage](usage.md).
