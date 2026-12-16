@@ -42,7 +42,7 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 Requires Go 1.27 or newer:
 
 ```sh
-go get github.com/spatie/laravel-mailcoach-sdk-go@v0.1.1
+go get github.com/spatie/laravel-mailcoach-sdk-go@v0.1.2
 ```
 
 For a plain Go application, import `github.com/spatie/laravel-mailcoach-sdk-go` and call `mailcoach.New(token, endpoint)`. You'll find both the API token and endpoint on Mailcoach's API tokens screen in the Mailcoach settings.
@@ -62,7 +62,7 @@ func Options() laravel.Options {
 }
 ```
 
-The integration requires `go.laravel.com v0.1.0`. Add `MAILCOACH_API_TOKEN` and `MAILCOACH_API_ENDPOINT` to your `.env` file. You'll find both on Mailcoach's API tokens screen in the Mailcoach settings.
+The integration requires `go.laravel.com v0.4.0`. Add `MAILCOACH_API_TOKEN` and `MAILCOACH_API_ENDPOINT` to your `.env` file. You'll find both on Mailcoach's API tokens screen in the Mailcoach settings.
 
 ## Usage
 

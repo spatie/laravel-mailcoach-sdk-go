@@ -6,7 +6,7 @@ weight: 2
 Requires Go 1.27 or newer. You can install the package with Go:
 
 ```sh
-go get github.com/spatie/laravel-mailcoach-sdk-go@v0.1.1
+go get github.com/spatie/laravel-mailcoach-sdk-go@v0.1.2
 ```
 
 Add the integration to `laravel.Options.Packages` in `bootstrap/app.go`:
@@ -24,7 +24,7 @@ func Options() laravel.Options {
 }
 ```
 
-The integration requires Laravel Go `go.laravel.com v0.1.0`. There is no config publishing step. In your `.env` file, add:
+The integration requires Laravel Go `go.laravel.com v0.4.0`. There is no config publishing step. In your `.env` file, add:
 
 ```dotenv
 MAILCOACH_API_TOKEN=your-api-token
